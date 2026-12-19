@@ -34,6 +34,8 @@ static void Sound_Impl_PauseOrStopFieldBGM(void);
 static void Sound_Impl_FilterCallback(void *bufferL, void *bufferR, u32 length, NNSSndCaptureFormat format, void *arg);
 static const SNDWaveData *Sound_Impl_GetWaveDataForSpecies(int species);
 
+BOOL gMuteBGM = TRUE;
+
 static s8 sWaveBuffer[SOUND_WAVE_BUFFER_SIZE] ATTRIBUTE_ALIGN(32);
 static int sPlaybackMode;
 
@@ -1360,6 +1362,10 @@ static void Sound_Impl_PauseOrStopFieldBGM(void)
 
 void Sound_SetPlayerVolume(int playerID, int volume)
 {
+    if (gMuteBGM && (playerID == PLAYER_FIELD || playerID == PLAYER_BGM)) {
+        volume = SOUND_VOLUME_MIN;
+    }
+
     NNS_SndPlayerSetPlayerVolume(playerID, volume);
 }
 

@@ -132,6 +132,8 @@ typedef struct WaveOutParam {
     int pan;
 } WaveOutParam;
 
+extern BOOL gMuteBGM;
+
 void Sound_SetBGMFixed(u8 fixed);
 u8 Sound_IsBGMFixed(void);
 void Sound_SetCurrentBGM(u16 bgmID);
