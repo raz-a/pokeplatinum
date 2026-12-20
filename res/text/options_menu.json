@@ -224,6 +224,22 @@
     {
       "id": "OptionsMenu_Text_CloseDescription",
       "en_US": "Return to the game."
+    },
+    {
+      "id": "OptionsMenu_Text_BGMLabel",
+      "en_US": "MUSIC"
+    },
+    {
+      "id": "OptionsMenu_Text_BGMOn",
+      "en_US": "ON"
+    },
+    {
+      "id": "OptionsMenu_Text_BGMOff",
+      "en_US": "OFF"
+    },
+    {
+      "id": "OptionsMenu_Text_BGMDescription",
+      "en_US": "Turn background music on or off."
     }
   ]
 }

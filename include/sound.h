@@ -132,8 +132,6 @@ typedef struct WaveOutParam {
     int pan;
 } WaveOutParam;
 
-extern BOOL gMuteBGM;
-
 void Sound_SetBGMFixed(u8 fixed);
 u8 Sound_IsBGMFixed(void);
 void Sound_SetCurrentBGM(u16 bgmID);
@@ -204,6 +202,7 @@ u32 Sound_GetTicksForHandle(enum SoundHandleType handleType);
 void Sound_WaveData_AccumulateAmplitudes(const SNDWaveData *data, u8 *amplitudes, int numAmplitudes, int pitch);
 void Sound_ConfigureBGMChannelsAndReverb(enum SoundChannelConfig config);
 void Sound_SetPlayerVolume(int playerID, int volume);
+void Sound_SetBGMMuted(BOOL muted);
 void Sound_Set2PokemonCriesAllowed(BOOL allowed);
 void sub_02005464(BOOL param0);
 

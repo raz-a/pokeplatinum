@@ -57,7 +57,7 @@
 #define HEAP_ALLOCATION_SIZE 0x10000
 
 enum OptionsMenuEntryID {
-    ENTRY_TEXT_SPEED = 0,
+    ENTRY_BGM = 0,
     ENTRY_SOUND_MODE,
     ENTRY_BATTLE_SCENE,
     ENTRY_BATTLE_STYLE,
@@ -103,7 +103,7 @@ typedef struct OptionsMenuData {
     union {
         OptionsMenuEntry asArray[MAX_ENTRIES];
         struct {
-            OptionsMenuEntry textSpeed;
+            OptionsMenuEntry bgm;
             OptionsMenuEntry soundMode;
             OptionsMenuEntry battleScene;
             OptionsMenuEntry battleStyle;
@@ -156,10 +156,10 @@ BOOL OptionsMenu_Init(ApplicationManager *appMan, int *state)
     menuData = ApplicationManager_NewData(appMan, sizeof(OptionsMenuData), HEAP_ID_OPTIONS_MENU);
     memset(menuData, 0, sizeof(OptionsMenuData));
 
-    menuData->options.textSpeed = Options_TextSpeed(options);
     menuData->options.battleScene = Options_BattleScene(options);
     menuData->options.battleStyle = Options_BattleStyle(options);
     menuData->options.soundMode = Options_SoundMode(options);
+    menuData->options.bgmMuted = !Options_BGMEnabled(options);
     menuData->options.buttonMode = Options_ButtonMode(options);
     menuData->options.messageBoxStyle = Options_Frame(options);
     menuData->heapID = HEAP_ID_OPTIONS_MENU;
@@ -175,21 +175,22 @@ BOOL OptionsMenu_Exit(ApplicationManager *appMan, int *state)
     OptionsMenuData *menuData = ApplicationManager_Data(appMan);
 
     if (menuData->saveSelections == 1) {
-        menuData->options.textSpeed = menuData->entries.textSpeed.selected;
         menuData->options.battleScene = menuData->entries.battleScene.selected;
         menuData->options.battleStyle = menuData->entries.battleStyle.selected;
         menuData->options.soundMode = menuData->entries.soundMode.selected;
+        menuData->options.bgmMuted = menuData->entries.bgm.selected;
         menuData->options.buttonMode = menuData->entries.buttonMode.selected;
         menuData->options.messageBoxStyle = menuData->entries.messageBoxStyle.selected;
     }
 
-    Options_SetTextSpeed(menuData->saveOptions, menuData->options.textSpeed);
     Options_SetBattleScene(menuData->saveOptions, menuData->options.battleScene);
     Options_SetBattleStyle(menuData->saveOptions, menuData->options.battleStyle);
     Options_SetSoundMode(menuData->saveOptions, menuData->options.soundMode);
+    Options_SetBGMEnabled(menuData->saveOptions, !menuData->options.bgmMuted);
     Options_SetButtonMode(menuData->saveOptions, menuData->options.buttonMode);
     Options_SetFrame(menuData->saveOptions, menuData->options.messageBoxStyle);
     Sound_SetPlaybackMode(menuData->options.soundMode);
+    Sound_SetBGMMuted(menuData->options.bgmMuted);
     Options_SetSystemButtonMode(NULL, menuData->options.buttonMode);
 
     RenderControlFlags_SetCanABSpeedUpPrint(TRUE);
@@ -677,7 +678,7 @@ static void TeardownWindows(OptionsMenuData *menuData)
 }
 
 static const u8 sEntryLabels[MAX_ENTRIES] = {
-    OptionsMenu_Text_TextSpeedLabel,
+    OptionsMenu_Text_BGMLabel,
     OptionsMenu_Text_SoundModeLabel,
     OptionsMenu_Text_BattleSceneLabel,
     OptionsMenu_Text_BattleStyleLabel,
@@ -720,14 +721,14 @@ static void PrintTitleAndEntries(OptionsMenuData *menuData)
         PrintEntryChoices(menuData, i);
     }
 
-    PrintEntryDescription(menuData, ENTRY_TEXT_SPEED, TRUE);
+    PrintEntryDescription(menuData, ENTRY_BGM, TRUE);
     Window_CopyToVRAM(&menuData->windows.title);
     Window_CopyToVRAM(&menuData->windows.entries);
     String_Free(string);
 }
 
 static const int sNumChoicesPerEntry[MAX_ENTRIES] = {
-    3,
+    2,
     2,
     2,
     2,
@@ -737,7 +738,7 @@ static const int sNumChoicesPerEntry[MAX_ENTRIES] = {
 };
 
 static const u8 sFirstChoicePerEntry[MAX_ENTRIES] = {
-    OptionsMenu_Text_TextSpeedSlow,
+    OptionsMenu_Text_BGMOn,
     OptionsMenu_Text_SoundModeStereo,
     OptionsMenu_Text_BattleSceneOn,
     OptionsMenu_Text_BattleStyleShift,
@@ -756,10 +757,10 @@ static void LoadAllEntryChoices(OptionsMenuData *menuData)
         }
     }
 
-    menuData->entries.textSpeed.selected = menuData->options.textSpeed;
     menuData->entries.battleScene.selected = menuData->options.battleScene;
     menuData->entries.battleStyle.selected = menuData->options.battleStyle;
     menuData->entries.soundMode.selected = menuData->options.soundMode;
+    menuData->entries.bgm.selected = menuData->options.bgmMuted;
     menuData->entries.buttonMode.selected = menuData->options.buttonMode;
     menuData->entries.messageBoxStyle.selected = menuData->options.messageBoxStyle;
 }
@@ -795,9 +796,8 @@ static void PrintEntryChoices(OptionsMenuData *menuData, u16 entry)
         Sound_SetPlaybackMode(menuData->entries.asArray[entry].selected);
     } else if (entry == ENTRY_BUTTON_MODE) {
         Options_SetSystemButtonMode(NULL, menuData->entries.asArray[entry].selected);
-    } else if (entry == ENTRY_TEXT_SPEED) {
-        Options_SetTextSpeed(menuData->saveOptions, menuData->entries.asArray[entry].selected);
-        PrintEntryDescription(menuData, entry, FALSE);
+    } else if (entry == ENTRY_BGM) {
+        Sound_SetBGMMuted(menuData->entries.asArray[entry].selected);
     }
 
     xOffset = 0;
@@ -834,9 +834,9 @@ static void PrintEntryChoices(OptionsMenuData *menuData, u16 entry)
                 color,
                 NULL);
         }
-    }
 
-    Window_CopyToVRAM(&menuData->windows.asArray[1]);
+        Window_CopyToVRAM(&menuData->windows.asArray[1]);
+    }
 }
 
 static void PrintBankEntryAsDescription(OptionsMenuData *menuData, u16 entry, BOOL scheduleVRAMCopy)
@@ -922,10 +922,10 @@ static void ProcessMainInput(OptionsMenuData *menuData)
 
 static BOOL ChangesWereMade(OptionsMenuData *menuData)
 {
-    return menuData->options.textSpeed != menuData->entries.textSpeed.selected
-        || menuData->options.battleScene != menuData->entries.battleScene.selected
+    return menuData->options.battleScene != menuData->entries.battleScene.selected
         || menuData->options.battleStyle != menuData->entries.battleStyle.selected
         || menuData->options.soundMode != menuData->entries.soundMode.selected
+        || menuData->options.bgmMuted != menuData->entries.bgm.selected
         || menuData->options.buttonMode != menuData->entries.buttonMode.selected
         || menuData->options.messageBoxStyle != menuData->entries.messageBoxStyle.selected;
 }
@@ -955,7 +955,7 @@ static u32 ProcessConfirmationInput(OptionsMenuData *menuData)
 }
 
 static const u8 sEntryDescriptions[MAX_ENTRIES] = {
-    OptionsMenu_Text_TextSpeedDescription,
+    OptionsMenu_Text_BGMDescription,
     OptionsMenu_Text_SoundModeDescription,
     OptionsMenu_Text_BattleSceneDescription,
     OptionsMenu_Text_BattleStyleDescription,

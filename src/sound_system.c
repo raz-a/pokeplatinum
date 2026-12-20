@@ -46,11 +46,7 @@ void SoundSystem_Init(ChatotCry *chatotCry, Options *options)
     soundSys->chatotCry = chatotCry;
 
     Sound_SetPlaybackMode(options->soundMode);
-
-    if (gMuteBGM) {
-        Sound_SetPlayerVolume(PLAYER_FIELD, SOUND_VOLUME_MIN);
-        Sound_SetPlayerVolume(PLAYER_BGM, SOUND_VOLUME_MIN);
-    }
+    Sound_SetBGMMuted(!Options_BGMEnabled(options));
 }
 
 void SoundSystem_Tick()

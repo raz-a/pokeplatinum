@@ -28,6 +28,7 @@ void Options_Init(Options *options)
 
     options->textSpeed = OPTIONS_TEXT_SPEED_NORMAL;
     options->soundMode = OPTIONS_SOUND_MODE_STEREO;
+    options->bgmMuted = FALSE;
     options->battleStyle = OPTIONS_BATTLE_STYLE_SHIFT;
     options->battleScene = OPTIONS_BATTLE_SCENE_ON;
     options->buttonMode = OPTIONS_BUTTON_MODE_NORMAL;
@@ -85,6 +86,16 @@ int Options_SoundMode(const Options *options)
 void Options_SetSoundMode(Options *options, enum OptionsSoundMode mode)
 {
     options->soundMode = mode;
+}
+
+BOOL Options_BGMEnabled(const Options *options)
+{
+    return !options->bgmMuted;
+}
+
+void Options_SetBGMEnabled(Options *options, BOOL enabled)
+{
+    options->bgmMuted = !enabled;
 }
 
 int Options_BattleScene(const Options *options)

@@ -12,7 +12,7 @@ typedef struct Options {
     u16 battleScene : 1;
     u16 buttonMode : 2;
     u16 frame : 5;
-    u16 : 1;
+    u16 bgmMuted : 1;
 } Options;
 
 Options *Options_New(enum HeapID heapID);
@@ -24,6 +24,8 @@ void Options_SetTextSpeed(Options *options, enum OptionsTextSpeed speed);
 u8 Options_TextFrameDelay(const Options *options);
 int Options_SoundMode(const Options *options);
 void Options_SetSoundMode(Options *options, enum OptionsSoundMode mode);
+BOOL Options_BGMEnabled(const Options *options);
+void Options_SetBGMEnabled(Options *options, BOOL enabled);
 int Options_BattleScene(const Options *options);
 void Options_SetBattleScene(Options *options, enum OptionsBattleScene scene);
 int Options_BattleStyle(const Options *options);

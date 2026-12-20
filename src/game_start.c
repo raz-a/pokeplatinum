@@ -17,6 +17,7 @@
 #include "save_player.h"
 #include "savedata.h"
 #include "savedata_misc.h"
+#include "sound.h"
 #include "system_data.h"
 #include "system_flags.h"
 #include "trainer_info.h"
@@ -121,6 +122,7 @@ static int GameStartLoadSave_Main(ApplicationManager *appMan, int *state)
 
     TryLoadingSave(HEAP_ID_GAME_START, saveData);
     Options_SetSystemButtonMode(saveData, OPTIONS_BUTTON_MODE_NORMAL);
+    Sound_SetBGMMuted(!Options_BGMEnabled(SaveData_GetOptions(saveData)));
 
     if (!SystemData_MatchesCurrentSystem(systemData) || !SystemData_MatchesCurrentRTCOffset(systemData)) {
         GameTime_StartPenalty(SaveData_GetGameTime(saveData));
@@ -181,6 +183,7 @@ static void TryLoadingSave(int unused, SaveData *saveData)
 static void StartNewSave(int unused, SaveData *saveData)
 {
     SaveData_Clear(saveData);
+    Sound_SetBGMMuted(!Options_BGMEnabled(SaveData_GetOptions(saveData)));
     InitPlayerStartLocation(saveData);
     TrainerInfo_SetMoney(SaveData_GetTrainerInfo(saveData), 3000);
     SystemFlag_SetBagAcquired(SaveData_GetVarsFlags(saveData));
