@@ -2373,16 +2373,24 @@ sdat_resources = files([
 
 sdat_source = meson.current_source_dir() / sdat_folder
 sdat_build = meson.current_build_dir() / sdat_folder
-generated_sdat = meson.current_build_dir() / sdat_file
+vanilla_sdat_file = 'pl_sound_data_vanilla.sdat'
+generated_sdat = meson.current_build_dir() / vanilla_sdat_file
 
-pl_sound_data_sdat = custom_target(sdat_file,
-    build_by_default: true,
+pl_sound_data_vanilla_sdat = custom_target(vanilla_sdat_file,
     input: sdat_resources,
-    output: sdat_file,
+    output: vanilla_sdat_file,
     command: [
         SDATTool_py,
         '-b', generated_sdat, sdat_source, '-bf', sdat_build
     ]
+)
+
+# Half-speed, octave-down music and sound effects.
+pl_sound_data_sdat = custom_target(sdat_file,
+    build_by_default: true,
+    input: pl_sound_data_vanilla_sdat,
+    output: sdat_file,
+    command: [slow_sound_data_py, '@INPUT@', '@OUTPUT@']
 )
 
 nitrofs_files += pl_sound_data_sdat

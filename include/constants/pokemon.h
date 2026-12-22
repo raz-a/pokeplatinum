@@ -38,4 +38,9 @@
 #define RAZ_BASE_LEVEL_CAP      15
 #define RAZ_LEVEL_CAP_PER_BADGE 5
 
+// Mons more than RAZ_CATCH_UP_LEVEL_GAP levels below the level cap gain
+// RAZ_CATCH_UP_MULTIPLIER times the usual Exp. Points and EVs.
+#define RAZ_CATCH_UP_LEVEL_GAP   5
+#define RAZ_CATCH_UP_MULTIPLIER  10
+
 #endif // POKEPLATINUM_CONSTANTS_POKEMON_H

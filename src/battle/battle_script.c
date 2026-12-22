@@ -336,7 +336,7 @@ static int BattleMessage_TrainerClassTag(BattleSystem *battleSys, BattleContext 
 static int BattleMessage_TrainerNameTag(BattleSystem *battleSys, BattleContext *battleCtx, int battlerIn);
 
 static u32 BattleScript_CalcPrizeMoney(BattleSystem *battleSys, BattleContext *battleCtx, int battler);
-static void BattleScript_CalcEffortValues(Party *party, int slot, int species, int form);
+static void BattleScript_CalcEffortValues(Party *party, int slot, int species, int form, int multiplier);
 static int BattleScript_CalcCatchShakes(BattleSystem *battleSys, BattleContext *battleCtx);
 static void BattleScript_LoadPartyLevelUpIcon(BattleSystem *battleSys, BattleScriptTaskData *data, Pokemon *mon);
 static void BattleScript_FreePartyLevelUpIcon(BattleSystem *battleSys, BattleScriptTaskData *data);
@@ -9944,6 +9944,10 @@ static void BattleScript_GetExpTask(SysTask *task, void *inData)
     u32 battleType = BattleSystem_BattleType(data->battleSys);
     int item;
     int itemEffect;
+#if defined(RAZ_BASE_LEVEL_CAP)
+    u8 badgeCount = TrainerInfo_BadgeCount(BattleSystem_TrainerInfo(data->battleSys, BATTLER_US));
+    int maxLevel = RAZ_BASE_LEVEL_CAP + (badgeCount * RAZ_LEVEL_CAP_PER_BADGE);
+#endif
 
     battler = data->battleCtx->faintedMon >> 1 & 1; // init to the side with the fainted mon
     expBattler = 0;
@@ -10012,6 +10016,15 @@ static void BattleScript_GetExpTask(SysTask *task, void *inData)
                 msg.id = BattleStrings_Text_PokemonGainedABoostedExpPoints; // "{0} gained a boosted {1} Exp. Points!"
             }
 
+            int evMultiplier = 1;
+#if defined(RAZ_BASE_LEVEL_CAP)
+            u8 curLevel = Pokemon_GetValue(mon, MON_DATA_LEVEL, NULL);
+            if (curLevel < maxLevel - RAZ_CATCH_UP_LEVEL_GAP) {
+                totalExp *= RAZ_CATCH_UP_MULTIPLIER;
+                evMultiplier *= RAZ_CATCH_UP_MULTIPLIER;
+            }
+#endif
+
             u32 newExp = Pokemon_GetValue(mon, MON_DATA_EXPERIENCE, NULL);
             data->tmpData[GET_EXP_NEW_EXP] = newExp - Pokemon_GetCurrentLevelBaseExp(mon);
             newExp += totalExp;
@@ -10024,7 +10037,8 @@ static void BattleScript_GetExpTask(SysTask *task, void *inData)
             BattleScript_CalcEffortValues(BattleSystem_Party(data->battleSys, expBattler),
                 slot,
                 data->battleCtx->battleMons[data->battleCtx->faintedMon].species,
-                data->battleCtx->battleMons[data->battleCtx->faintedMon].formNum);
+                data->battleCtx->battleMons[data->battleCtx->faintedMon].formNum,
+                evMultiplier);
         }
 
         if (totalExp) {
@@ -10137,9 +10151,6 @@ static void BattleScript_GetExpTask(SysTask *task, void *inData)
 #if defined(RAZ_BASE_LEVEL_CAP)
 
         u8 level = Pokemon_GetValue(mon, MON_DATA_LEVEL, NULL);
-        TrainerInfo *trInfo = BattleSystem_TrainerInfo(data->battleSys, BATTLER_US);
-        u8 badgeCount = TrainerInfo_BadgeCount(trInfo);
-        int maxLevel = RAZ_BASE_LEVEL_CAP + (badgeCount * RAZ_LEVEL_CAP_PER_BADGE);
 
         BOOL FlewTooCloseTooTheSun = level > maxLevel;
         if (data->battleSys->battleType & BATTLE_TYPE_TRAINER) {
@@ -10503,8 +10514,9 @@ static void BattleScript_GetExpTask(SysTask *task, void *inData)
  * @param slot      Slot in the party deserving EV payout
  * @param species   The species of the defeated foe
  * @param form      The form of the defeated foe
+ * @param multiplier Multiplier applied to each stat's EV gain
  */
-static void BattleScript_CalcEffortValues(Party *party, int slot, int species, int form)
+static void BattleScript_CalcEffortValues(Party *party, int slot, int species, int form, int multiplier)
 {
     // must declare C89-style to match
     int stat;
@@ -10582,6 +10594,8 @@ static void BattleScript_CalcEffortValues(Party *party, int slot, int species, i
         if (itemEffect == HOLD_EFFECT_EVS_UP_SPEED_DOWN) {
             tmp *= 2;
         }
+
+        tmp *= multiplier;
 
         // Don't let the sum of all EVs exceed the sum max
         if (sumEVs + tmp > MAX_EVS_ALL_STATS) {
